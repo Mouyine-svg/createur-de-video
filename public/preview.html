@@ -11,12 +11,19 @@
     textarea, select { background: #181b22; color: #fff; width: 100%; box-sizing: border-box; }
     .row { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; }
     button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #262c3a; font-size: 13px; padding: 6px 12px; }
     .stage { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 24px; text-align: center; }
-    .gesture { font-size: 28px; font-weight: 700; color: #60a5fa; margin-bottom: 8px; }
+    .visual { height: 220px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: #0f1115; border: 1px dashed #2b303b; border-radius: 10px; overflow: hidden; }
+    .visual img { max-height: 100%; max-width: 100%; object-fit: contain; }
+    .gesture { font-size: 24px; font-weight: 700; color: #60a5fa; margin-bottom: 8px; }
     .meta { color: #9ca3af; font-size: 14px; margin-bottom: 14px; }
-    .caption { font-size: 22px; line-height: 1.4; }
+    .caption { font-size: 20px; line-height: 1.4; }
     .bar { height: 6px; background: #262c3a; border-radius: 999px; overflow: hidden; margin-top: 18px; }
     .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.1s linear; }
+    .json-box { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 16px; }
+    .json-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .json-head span { font-size: 14px; color: #9ca3af; font-weight: 600; }
+    pre { margin: 0; max-height: 300px; overflow: auto; font-size: 13px; line-height: 1.45; color: #e5e7eb; background: #0f1115; padding: 12px; border-radius: 8px; border: 1px solid #262c3a; }
   </style>
 </head>
 <body>
@@ -41,21 +48,62 @@
     </div>
 
     <div class="stage">
+      <div class="visual" id="visual">
+        <span style="color:#6b7280;font-size:14px;">Aperçu de la pose</span>
+      </div>
       <div class="gesture" id="gesture">En attente</div>
       <div class="meta" id="meta">Pose : - | Cadrage : - | Émotion : -</div>
       <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour tester la timeline.</div>
       <div class="bar"><div id="progress"></div></div>
     </div>
+
+    <div class="json-box">
+      <div class="json-head">
+        <span>Timeline JSON complète</span>
+        <button class="secondary" id="copyBtn" type="button">Copier le JSON</button>
+      </div>
+      <pre id="jsonOut">{}</pre>
+    </div>
   </div>
 
   <script>
     const runBtn = document.getElementById("runBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const visualEl = document.getElementById("visual");
     const gestureEl = document.getElementById("gesture");
     const metaEl = document.getElementById("meta");
     const captionEl = document.getElementById("caption");
     const progressEl = document.getElementById("progress");
+    const jsonOut = document.getElementById("jsonOut");
 
     let playToken = 0;
+
+    function buildFallbackSvg(gestureTag, framing) {
+      return `
+        <svg viewBox="0 0 320 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="200" rx="10" fill="#111827"/>
+          <circle cx="160" cy="70" r="24" fill="#374151"/>
+          <path d="M110 155 C110 115, 210 115, 210 155 Z" fill="#374151"/>
+          <text x="160" y="182" text-anchor="middle" fill="#60a5fa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">
+            ${gestureTag} (${framing})
+          </text>
+        </svg>
+      `;
+    }
+
+    function renderPoseVisual(basePose, gestureTag, framing) {
+      const img = new Image();
+      img.alt = gestureTag;
+      img.onload = () => {
+        visualEl.innerHTML = "";
+        visualEl.appendChild(img);
+      };
+      img.onerror = () => {
+        visualEl.innerHTML = buildFallbackSvg(gestureTag, framing);
+      };
+      // Priorité : /poses/<basePose>/<gestureTag>.png
+      img.src = `/poses/${encodeURIComponent(basePose)}/${encodeURIComponent(gestureTag)}.png`;
+    }
 
     async function playTimeline(data) {
       const token = ++playToken;
@@ -65,6 +113,7 @@
         gestureEl.textContent = shot.gesture_tag;
         metaEl.textContent = `Base : ${data.base_pose} | Cadrage : ${shot.framing} | Émotion : ${shot.emotion} | ${shot.duration_sec}s`;
         captionEl.textContent = shot.text;
+        renderPoseVisual(data.base_pose, shot.gesture_tag, shot.framing);
 
         const durationMs = (shot.duration_sec || 3) * 1000;
         const start = performance.now();
@@ -81,6 +130,17 @@
       }
     }
 
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(jsonOut.textContent);
+        copyBtn.textContent = "Copié !";
+        setTimeout(() => (copyBtn.textContent = "Copier le JSON"), 1500);
+      } catch {
+        copyBtn.textContent = "Erreur";
+        setTimeout(() => (copyBtn.textContent = "Copier le JSON"), 1500);
+      }
+    });
+
     runBtn.addEventListener("click", async () => {
       runBtn.disabled = true;
       captionEl.textContent = "Génération de la timeline...";
@@ -96,6 +156,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Erreur API");
+        jsonOut.textContent = JSON.stringify(data, null, 2);
         await playTimeline(data);
       } catch (err) {
         captionEl.textContent = "Erreur : " + err.message;
