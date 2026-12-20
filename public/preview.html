@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Director Preview</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 24px; }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+    textarea, select, button { font: inherit; border-radius: 8px; border: 1px solid #2b303b; padding: 10px; }
+    textarea, select { background: #181b22; color: #fff; width: 100%; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .stage { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 24px; text-align: center; }
+    .gesture { font-size: 28px; font-weight: 700; color: #60a5fa; margin-bottom: 8px; }
+    .meta { color: #9ca3af; font-size: 14px; margin-bottom: 14px; }
+    .caption { font-size: 22px; line-height: 1.4; }
+    .bar { height: 6px; background: #262c3a; border-radius: 999px; overflow: hidden; margin-top: 18px; }
+    .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.1s linear; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Prévisualisation Director</h1>
+
+    <textarea id="script" rows="4" placeholder="Colle ton script ici...">Stop! Weißt du, warum deine Videos bei 200 Aufrufen hängen? Hier sind drei Fehler. Erstens: dein Hook ist zu langsam.</textarea>
+
+    <div class="row">
+      <select id="basePose">
+        <option value="standing_front">standing_front</option>
+        <option value="standing_three_quarter">standing_three_quarter</option>
+        <option value="seated_desk" selected>seated_desk</option>
+        <option value="closeup_talking">closeup_talking</option>
+      </select>
+      <select id="language">
+        <option value="de" selected>DE</option>
+        <option value="fr">FR</option>
+        <option value="en">EN</option>
+      </select>
+      <button id="runBtn">Générer &amp; jouer</button>
+    </div>
+
+    <div class="stage">
+      <div class="gesture" id="gesture">En attente</div>
+      <div class="meta" id="meta">Pose : - | Cadrage : - | Émotion : -</div>
+      <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour tester la timeline.</div>
+      <div class="bar"><div id="progress"></div></div>
+    </div>
+  </div>
+
+  <script>
+    const runBtn = document.getElementById("runBtn");
+    const gestureEl = document.getElementById("gesture");
+    const metaEl = document.getElementById("meta");
+    const captionEl = document.getElementById("caption");
+    const progressEl = document.getElementById("progress");
+
+    let playToken = 0;
+
+    async function playTimeline(data) {
+      const token = ++playToken;
+      const shots = data.shots || [];
+      for (const shot of shots) {
+        if (token !== playToken) return;
+        gestureEl.textContent = shot.gesture_tag;
+        metaEl.textContent = `Base : ${data.base_pose} | Cadrage : ${shot.framing} | Émotion : ${shot.emotion} | ${shot.duration_sec}s`;
+        captionEl.textContent = shot.text;
+
+        const durationMs = (shot.duration_sec || 3) * 1000;
+        const start = performance.now();
+        await new Promise((resolve) => {
+          function tick(now) {
+            if (token !== playToken) return resolve();
+            const pct = Math.min(100, ((now - start) / durationMs) * 100);
+            progressEl.style.width = pct + "%";
+            if (pct < 100) requestAnimationFrame(tick);
+            else resolve();
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+    }
+
+    runBtn.addEventListener("click", async () => {
+      runBtn.disabled = true;
+      captionEl.textContent = "Génération de la timeline...";
+      try {
+        const res = await fetch("/api/director", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            script: document.getElementById("script").value,
+            basePose: document.getElementById("basePose").value,
+            language: document.getElementById("language").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erreur API");
+        await playTimeline(data);
+      } catch (err) {
+        captionEl.textContent = "Erreur : " + err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
