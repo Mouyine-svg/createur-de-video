@@ -12,19 +12,26 @@ const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+app.use("/audio", express.static(path.join(__dirname, "public/audio")));
+
+// Redirection racine vers l'interface de prévisualisation
+app.get("/", (req, res) => {
+  res.redirect("/preview.html");
+});
 
 // Vérification simple pour Render / monitoring
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "mb-automation" });
 });
 
-// Étape 1 : Réalisateur JSON (script + position -> timeline de gestes)
+// Réalisateur JSON (script + position -> timeline de gestes)
 app.post("/api/director", async (req, res) => {
   try {
     const {
       script,
       basePose = "standing_front",
-      language = "de"
+      language = "de",
+      withAudio = false
     } = req.body || {};
 
     const timeline = await generateDirectorTimeline({
@@ -32,6 +39,12 @@ app.post("/api/director", async (req, res) => {
       basePose,
       language
     });
+
+    if (withAudio) {
+      // À brancher quand director/tts.js sera ajouté :
+      // await attachVoiceover(timeline, { outDir: path.join(__dirname, "public/audio") });
+      timeline.audio_status = "pending_tts_module";
+    }
 
     return res.json(timeline);
   } catch (err) {
