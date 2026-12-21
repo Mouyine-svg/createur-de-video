@@ -2,24 +2,29 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Génère un fichier MP3 pour chaque plan (shot) via OpenAI TTS (ou autre fournisseur)
- * et met à jour shot.audio_url et shot.duration_sec.
+ * Attache un fichier audio par plan quand un fournisseur TTS est configuré.
+ * Conserve duration_sec en repli si aucun audio n'est généré.
  */
-export async function attachVoiceover(timeline, { outDir, voice = "alloy" }) {
+export async function attachVoiceover(timeline, { outDir, voice = "default" }) {
+  if (!timeline || !Array.isArray(timeline.shots)) {
+    return timeline;
+  }
+
   fs.mkdirSync(outDir, { recursive: true });
 
+  // Exemple minimal : si tu branches une API TTS, écris le MP3 dans outDir
+  // et mets à jour shot.audio_url + shot.duration_sec (via ffprobe/metadata).
   for (let i = 0; i < timeline.shots.length; i++) {
     const shot = timeline.shots[i];
-    const filename = `shot_${i}_${Date.now()}.mp3`;
-    const filePath = path.join(outDir, filename);
+    const filename = `shot_${i}.mp3`;
+    const fullPath = path.join(outDir, filename);
 
-    // Exemple d'appel API (à adapter selon ton fournisseur TTS)
-    // const audioBuffer = await callTtsApi(shot.text, timeline.language, voice);
-    // fs.writeFileSync(filePath, audioBuffer);
+    if (!fs.existsSync(fullPath)) {
+      shot.audio_url = null;
+      continue;
+    }
 
     shot.audio_url = `/audio/${filename}`;
-    // En attendant le vrai calcul via music-metadata ou ffprobe :
-    // shot.duration_sec = Math.max(1.5, Number((shot.text.length / 14).toFixed(2)));
   }
 
   return timeline;
