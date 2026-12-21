@@ -1,35 +1,27 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/**
- * Estime une durée lisible en secondes si aucun outil audio (ffprobe) n'est présent.
- */
 function estimateDurationSec(text) {
   const words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1.5, Number((words / 2.6).toFixed(2)));
 }
 
-/**
- * Génère un fichier MP3 pour chaque plan via l'API OpenAI TTS
- * et renseigne shot.audio_url + shot.duration_sec.
- */
 export async function attachVoiceover(timeline, { outDir, voice = "alloy" } = {}) {
   if (!timeline || !Array.isArray(timeline.shots)) {
     return timeline;
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) {
     timeline.audio_status = "missing_openai_api_key";
-    for (const shot of timeline.shots) {
-      shot.audio_url = null;
-    }
+    for (const shot of timeline.shots) shot.audio_url = null;
     return timeline;
   }
 
   fs.mkdirSync(outDir, { recursive: true });
   const runId = Date.now();
   let total = 0;
+  let generatedCount = 0;
 
   for (let i = 0; i < timeline.shots.length; i++) {
     const shot = timeline.shots[i];
@@ -52,20 +44,32 @@ export async function attachVoiceover(timeline, { outDir, voice = "alloy" } = {}
 
     if (!response.ok) {
       const errText = await response.text();
-      throw new Error(`Erreur TTS (${response.status}): ${errText}`);
+      shot.audio_url = null;
+      if (response.status === 429 || errText.includes("insufficient_quota")) {
+        timeline.audio_status = "quota_exceeded";
+        break;
+      }
+      timeline.audio_status = `tts_error_${response.status}`;
+      break;
     }
 
     const buffer = Buffer.from(await response.arrayBuffer());
     fs.writeFileSync(filePath, buffer);
-
     shot.audio_url = `/audio/${filename}`;
+    generatedCount++;
+
     if (!shot.duration_sec || shot.duration_sec <= 0) {
       shot.duration_sec = estimateDurationSec(shot.text);
     }
     total += Number(shot.duration_sec || 0);
   }
 
-  timeline.total_duration_sec = Number(total.toFixed(2));
-  timeline.audio_status = "ready";
+  if (total > 0) timeline.total_duration_sec = Number(total.toFixed(2));
+  if (generatedCount === timeline.shots.length) {
+    timeline.audio_status = "ready";
+  } else if (generatedCount > 0) {
+    timeline.audio_status = "partial";
+  }
+
   return timeline;
 }
