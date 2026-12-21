@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { generateDirectorTimeline } from "./director/director.js";
+import { attachVoiceover } from "./director/tts.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,15 +25,15 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, service: "mb-automation" });
 });
 
-// Réalisateur JSON (script + position -> timeline de gestes)
+// Réalisateur JSON (script + position -> timeline + audio optionnel)
 app.post("/api/director", async (req, res) => {
   try {
     const {
       script,
-      basePose = "standing_front",
+      basePose = "seated_desk",
       language = "de",
       withAudio = false,
-      voice = "default"
+      voice = "alloy"
     } = req.body || {};
 
     const timeline = await generateDirectorTimeline({
@@ -42,13 +43,12 @@ app.post("/api/director", async (req, res) => {
     });
 
     if (withAudio) {
-      // À activer dès que director/tts.js est en place :
-      // const { attachVoiceover } = await import("./director/tts.js");
-      // await attachVoiceover(timeline, {
-      //   outDir: path.join(__dirname, "public/audio"),
-      //   voice
-      // });
-      timeline.audio_status = "pending_tts_module";
+      await attachVoiceover(timeline, {
+        outDir: path.join(__dirname, "public/audio"),
+        voice
+      });
+    } else {
+      timeline.audio_status = "disabled";
     }
 
     return res.json(timeline);
