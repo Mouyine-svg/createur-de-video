@@ -9,9 +9,11 @@
     .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 16px; }
     textarea, select, button { font: inherit; border-radius: 8px; border: 1px solid #2b303b; padding: 10px; }
     textarea, select { background: #181b22; color: #fff; width: 100%; box-sizing: border-box; }
-    .row { display: grid; grid-template-columns: 1fr 90px 160px auto; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 90px 175px auto; gap: 10px; }
     button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.secondary { background: #262c3a; font-size: 13px; padding: 6px 12px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
     .stage { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 24px; text-align: center; }
     .visual { height: 320px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: #0f1115; border: 1px dashed #2b303b; border-radius: 10px; overflow: hidden; }
     .visual img { max-height: 100%; max-width: 100%; object-fit: contain; }
@@ -22,7 +24,7 @@
     .bar { height: 6px; background: #262c3a; border-radius: 999px; overflow: hidden; margin-top: 18px; }
     .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.08s linear; }
     .json-box { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 16px; }
-    .json-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .json-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .json-head span { font-size: 14px; color: #9ca3af; font-weight: 600; }
     pre { margin: 0; max-height: 320px; overflow: auto; font-size: 13px; line-height: 1.45; color: #e5e7eb; background: #0f1115; padding: 12px; border-radius: 8px; border: 1px solid #262c3a; }
     @media (max-width: 680px) {
@@ -53,7 +55,7 @@
         <option value="server" selected>Audio serveur / MP3</option>
         <option value="speech">Voix navigateur (TTS)</option>
       </select>
-      <button id="runBtn">Générer &amp; jouer</button>
+      <button id="runBtn" type="button">Générer &amp; jouer</button>
     </div>
 
     <div class="stage">
@@ -70,15 +72,27 @@
     <div class="json-box">
       <div class="json-head">
         <span>Timeline JSON complète</span>
-        <button class="secondary" id="copyBtn" type="button">Copier le JSON</button>
+        <div class="actions">
+          <button class="secondary" id="copyBtn" type="button">Copier le JSON</button>
+          <button class="secondary" id="renderBtn" type="button">Exporter MP4</button>
+        </div>
       </div>
       <pre id="jsonOut">{}</pre>
+    </div>
+
+    <div class="json-box" id="renderBox" style="display:none;">
+      <div class="json-head">
+        <span>Vidéo générée</span>
+        <a id="downloadLink" download style="color:#60a5fa;font-size:13px;">Télécharger MP4</a>
+      </div>
+      <video id="videoOut" controls style="width:100%;max-height:420px;border-radius:8px;background:#000;"></video>
     </div>
   </div>
 
   <script>
     const runBtn = document.getElementById("runBtn");
     const copyBtn = document.getElementById("copyBtn");
+    const renderBtn = document.getElementById("renderBtn");
     const audioModeEl = document.getElementById("audioMode");
     const audioBadgeEl = document.getElementById("audioBadge");
     const visualEl = document.getElementById("visual");
@@ -87,6 +101,9 @@
     const captionEl = document.getElementById("caption");
     const progressEl = document.getElementById("progress");
     const jsonOut = document.getElementById("jsonOut");
+    const renderBox = document.getElementById("renderBox");
+    const videoOut = document.getElementById("videoOut");
+    const downloadLink = document.getElementById("downloadLink");
 
     let playToken = 0;
     let currentAudio = null;
@@ -227,7 +244,12 @@
         if (mode === "server" && shot.audio_url) {
           await playShotWithAudioUrl(shot.audio_url, shot.duration_sec, token);
         } else if (mode === "speech") {
-          await playShotWithBrowserSpeech(shot.text, data.language || document.getElementById("language").value, shot.duration_sec, token);
+          await playShotWithBrowserSpeech(
+            shot.text,
+            data.language || document.getElementById("language").value,
+            shot.duration_sec,
+            token
+          );
         } else {
           await animateProgress((shot.duration_sec || 3) * 1000, token);
         }
@@ -242,6 +264,40 @@
       } catch {
         copyBtn.textContent = "Erreur";
         setTimeout(() => (copyBtn.textContent = "Copier le JSON"), 1500);
+      }
+    });
+
+    renderBtn.addEventListener("click", async () => {
+      let timeline;
+      try {
+        timeline = JSON.parse(jsonOut.textContent);
+      } catch {
+        alert("Aucune timeline JSON valide à exporter.");
+        return;
+      }
+
+      renderBtn.disabled = true;
+      const prevLabel = renderBtn.textContent;
+      renderBtn.textContent = "Rendu MP4...";
+
+      try {
+        const res = await fetch("/api/render", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ timeline })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erreur rendu MP4");
+
+        renderBox.style.display = "block";
+        videoOut.src = data.video_url;
+        downloadLink.href = data.video_url;
+        downloadLink.download = data.video_url.split("/").pop() || "video.mp4";
+      } catch (err) {
+        alert("Erreur export MP4 : " + err.message);
+      } finally {
+        renderBtn.disabled = false;
+        renderBtn.textContent = prevLabel;
       }
     });
 
