@@ -16,18 +16,32 @@ function escapeDrawtext(text) {
     .replace(/'/g, "\\'")
     .replace(/\[/g, "\\[")
     .replace(/\]/g, "\\]")
-    .replace(/\r?\n/g, " ");
+    .replace(/\r?\n/g, "\\n");
+}
+
+function wrapCaption(text, maxChars = 30) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let current = "";
+  for (const w of words) {
+    const next = current ? `${current} ${w}` : w;
+    if (next.length > maxChars && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 3).join("\n");
 }
 
 async function getAudioDurationSec(filePath) {
   try {
     const { stdout } = await execFileAsync("ffprobe", [
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "default=noprint_wrappers=1:nokey=1",
+      "-v", "error",
+      "-show_entries", "format=duration",
+      "-of", "default=noprint_wrappers=1:nokey=1",
       filePath
     ]);
     const val = Number.parseFloat(String(stdout).trim());
@@ -42,7 +56,6 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
     throw new Error("Timeline vide : impossible de générer la vidéo.");
   }
 
-  // Vérifie la présence de ffmpeg avant de lancer le rendu
   try {
     await execFileAsync("ffmpeg", ["-version"]);
   } catch {
@@ -56,6 +69,7 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
 
   const basePose = timeline.base_pose || "seated_desk";
   const segmentPaths = [];
+  let anyAudio = false;
 
   try {
     for (let i = 0; i < timeline.shots.length; i++) {
@@ -77,16 +91,19 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
       const audioRel = shot.audio_url ? shot.audio_url.replace(/^\/+/, "") : null;
       const audioPath = audioRel ? path.join(publicDir, audioRel) : null;
       const hasAudio = Boolean(audioPath && fs.existsSync(audioPath));
+      if (hasAudio) anyAudio = true;
 
       const probedSec = hasAudio ? await getAudioDurationSec(audioPath) : null;
       const durationSec = Math.max(1, Number(probedSec || shot.duration_sec || 3));
+      const frames = Math.max(30, Math.round(durationSec * 30));
 
-      const caption = escapeDrawtext(shot.text || "");
+      const caption = escapeDrawtext(wrapCaption(shot.text || ""));
       const vf = [
-        "scale=1080:1920:force_original_aspect_ratio=decrease",
-        "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#0f1115",
-        `drawbox=x=60:y=1520:w=960:h=240:color=black@0.65:t=fill`,
-        `drawtext=text='${caption}':fontcolor=white:fontsize=42:x=(w-text_w)/2:y=1580:box=0:line_spacing=12`
+        "scale=1080:1920:force_original_aspect_ratio=increase",
+        "crop=1080:1920",
+        `zoompan=z='min(zoom+0.0008,1.12)':d=${frames}:s=1080x1920:fps=30`,
+        "drawbox=x=60:y=1510:w=960:h=260:color=black@0.65:t=fill",
+        `drawtext=text='${caption}':fontcolor=white:fontsize=42:x=(w-text_w)/2:y=1565:line_spacing=12`
       ].join(",");
 
       const segPath = path.join(workDir, `seg_${i}.mp4`);
@@ -99,21 +116,14 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
       }
 
       args.push(
-        "-vf",
-        vf,
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-r",
-        "30",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
+        "-vf", vf,
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        "-r", "30",
+        "-c:a", "aac",
+        "-b:a", "128k",
         "-shortest",
-        "-t",
-        String(durationSec),
+        "-t", String(durationSec),
         segPath
       );
 
@@ -122,9 +132,7 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
     }
 
     const concatListPath = path.join(workDir, "list.txt");
-    const concatContent = segmentPaths
-      .map((p) => `file '${escapeConcatPath(p)}'`)
-      .join("\n");
+    const concatContent = segmentPaths.map((p) => `file '${escapeConcatPath(p)}'`).join("\n");
     fs.writeFileSync(concatListPath, concatContent, "utf8");
 
     const finalFilename = `${renderId}.mp4`;
@@ -132,20 +140,17 @@ export async function renderTimelineVideo(timeline, { publicDir, outDir }) {
 
     await execFileAsync("ffmpeg", [
       "-y",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
-      concatListPath,
-      "-c",
-      "copy",
+      "-f", "concat",
+      "-safe", "0",
+      "-i", concatListPath,
+      "-c", "copy",
       finalPath
     ]);
 
     return {
       video_url: `/renders/${finalFilename}`,
-      shots_count: segmentPaths.length
+      shots_count: segmentPaths.length,
+      has_voiceover: anyAudio
     };
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
