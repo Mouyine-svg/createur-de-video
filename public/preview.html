@@ -3,100 +3,447 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Director Preview</title>
+  <title>MB Automation — Director Studio</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 24px; }
-    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 16px; }
-    textarea, select, button { font: inherit; border-radius: 8px; border: 1px solid #2b303b; padding: 10px; }
-    textarea, select { background: #181b22; color: #fff; width: 100%; box-sizing: border-box; }
-    .row { display: grid; grid-template-columns: 1fr 90px 175px auto; gap: 10px; }
-    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    button.secondary { background: #262c3a; font-size: 13px; padding: 6px 12px; }
-    .actions { display: flex; gap: 8px; align-items: center; }
-    .stage { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 24px; text-align: center; }
-    .visual { height: 320px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: #0f1115; border: 1px dashed #2b303b; border-radius: 10px; overflow: hidden; }
-    .visual img { max-height: 100%; max-width: 100%; object-fit: contain; }
-    .gesture { font-size: 24px; font-weight: 700; color: #60a5fa; margin-bottom: 6px; }
-    .meta { color: #9ca3af; font-size: 14px; margin-bottom: 12px; }
-    .audio-badge { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #93c5fd; margin-bottom: 12px; }
-    .caption { font-size: 20px; line-height: 1.4; }
-    .bar { height: 6px; background: #262c3a; border-radius: 999px; overflow: hidden; margin-top: 18px; }
-    .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.08s linear; }
-    .json-box { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 16px; }
-    .json-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-    .json-head span { font-size: 14px; color: #9ca3af; font-weight: 600; }
-    pre { margin: 0; max-height: 320px; overflow: auto; font-size: 13px; line-height: 1.45; color: #e5e7eb; background: #0f1115; padding: 12px; border-radius: 8px; border: 1px solid #262c3a; }
-    @media (max-width: 680px) {
-      .row { grid-template-columns: 1fr 1fr; }
-      #runBtn { grid-column: 1 / -1; }
+    :root {
+      --bg: #090b10;
+      --surface: #11151d;
+      --surface-2: #171c26;
+      --border: #252c3b;
+      --text: #f3f4f6;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #16203a 0%, var(--bg) 48%);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.8);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .audio-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .audio-badge.ok {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .audio-badge.warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .audio-badge.err {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(17, 21, 29, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    textarea, select, button {
+      font: inherit;
+      border-radius: 10px;
+    }
+
+    textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 11px 16px;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+      min-width: 170px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+    .btn-secondary:hover { background: #202736; }
+
+    /* Colonne droite : Aperçu 9:16 façon Shorts/Reels */
+    .phone-wrap {
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 9 / 16;
+      background: #0b0e14;
+      border: 2px solid #2a3345;
+      border-radius: 26px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visual {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(9, 11, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .overlay-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 18px 16px 14px;
+      background: linear-gradient(to top, rgba(9, 11, 16, 0.94) 10%, rgba(9, 11, 16, 0.55) 65%, transparent 100%);
+      display: grid;
+      gap: 10px;
+    }
+
+    .caption {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bar {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar > div {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.08s linear;
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .json-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .json-head span {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      max-height: 280px;
+      overflow: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #dbeafe;
+      background: #0b0e14;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    video {
+      width: 100%;
+      max-height: 420px;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    @media (max-width: 880px) {
+      .grid { grid-template-columns: 1fr; }
+      .controls { grid-template-columns: 1fr; }
+      .phone { max-width: 300px; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Prévisualisation Director</h1>
-
-    <textarea id="script" rows="4" placeholder="Colle ton script ici...">Stop! Weißt du, warum deine Videos bei 200 Aufrufen hängen? Hier sind drei Fehler. Erstens: dein Hook ist zu langsam.</textarea>
-
-    <div class="row">
-      <select id="basePose">
-        <option value="seated_desk" selected>seated_desk</option>
-        <option value="standing_front">standing_front</option>
-        <option value="standing_three_quarter">standing_three_quarter</option>
-        <option value="closeup_talking">closeup_talking</option>
-      </select>
-      <select id="language">
-        <option value="de" selected>DE</option>
-        <option value="fr">FR</option>
-        <option value="en">EN</option>
-      </select>
-      <select id="audioMode">
-        <option value="server" selected>Audio serveur / MP3</option>
-        <option value="speech">Voix navigateur (TTS)</option>
-      </select>
-      <button id="runBtn" type="button">Générer &amp; jouer</button>
-    </div>
-
-    <div class="stage">
-      <div class="visual" id="visual">
-        <span style="color:#6b7280;font-size:14px;">Aperçu de la pose</span>
-      </div>
-      <div class="gesture" id="gesture">En attente</div>
-      <div class="meta" id="meta">Pose : - | Cadrage : - | Émotion : -</div>
-      <div class="audio-badge" id="audioBadge">Audio : en attente</div>
-      <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour tester la timeline.</div>
-      <div class="bar"><div id="progress"></div></div>
-    </div>
-
-    <div class="json-box">
-      <div class="json-head">
-        <span>Timeline JSON complète</span>
-        <div class="actions">
-          <button class="secondary" id="copyBtn" type="button">Copier le JSON</button>
-          <button class="secondary" id="renderBtn" type="button">Exporter MP4</button>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>MB Automation — Director Studio</h1>
+          <p class="sub">Génération de timeline, continuité visuelle et export MP4 vertical</p>
         </div>
       </div>
-      <pre id="jsonOut">{}</pre>
+      <div class="audio-badge" id="audioBadge">Audio : en attente</div>
     </div>
 
-    <div class="json-box" id="renderBox" style="display:none;">
-      <div class="json-head">
-        <span>Vidéo générée</span>
-        <a id="downloadLink" download style="color:#60a5fa;font-size:13px;">Télécharger MP4</a>
+    <div class="grid">
+      <!-- Colonne gauche : Script, réglages, JSON et export -->
+      <div style="display:grid; gap:20px;">
+        <div class="card">
+          <div>
+            <label for="script">Script vidéo</label>
+            <textarea id="script" rows="4" placeholder="Colle ton script ici...">Stop! Weißt du, warum deine Videos bei 200 Aufrufen hängen? Hier sind drei Fehler. Erstens: dein Hook ist zu langsam.</textarea>
+          </div>
+
+          <div class="controls">
+            <div>
+              <label for="basePose">Pose de base</label>
+              <select id="basePose">
+                <option value="seated_desk" selected>seated_desk</option>
+                <option value="standing_front">standing_front</option>
+                <option value="standing_three_quarter">standing_three_quarter</option>
+                <option value="closeup_talking">closeup_talking</option>
+              </select>
+            </div>
+            <div>
+              <label for="language">Langue</label>
+              <select id="language">
+                <option value="de" selected>DE</option>
+                <option value="fr">FR</option>
+                <option value="en">EN</option>
+              </select>
+            </div>
+            <div>
+              <label for="audioMode">Source audio</label>
+              <select id="audioMode">
+                <option value="speech" selected>Voix navigateur (TTS)</option>
+                <option value="server">Audio serveur / MP3</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" id="runBtn" type="button">Générer &amp; jouer</button>
+            <button class="btn-secondary" id="stopBtn" type="button">Stop</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="json-head">
+            <span>Timeline JSON complète</span>
+            <div class="actions">
+              <button class="btn-secondary" id="copyBtn" type="button">Copier le JSON</button>
+              <button class="btn-secondary" id="renderBtn" type="button">Exporter MP4</button>
+            </div>
+          </div>
+          <pre id="jsonOut">{}</pre>
+        </div>
+
+        <div class="card" id="renderBox" style="display:none;">
+          <div class="json-head">
+            <span>Vidéo MP4 générée</span>
+            <a id="downloadLink" download style="color:#60a5fa;font-size:13px;font-weight:600;text-decoration:none;">Télécharger MP4</a>
+          </div>
+          <video id="videoOut" controls></video>
+        </div>
       </div>
-      <video id="videoOut" controls style="width:100%;max-height:420px;border-radius:8px;background:#000;"></video>
+
+      <!-- Colonne droite : Aperçu 9:16 -->
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="visual" id="visual">
+            <span style="color:#64748b;font-size:13px;">Aperçu 9:16 prêt</span>
+          </div>
+
+          <div class="overlay-top">
+            <div class="pill" id="gesture">En attente</div>
+            <div class="pill" id="framingPill">-</div>
+          </div>
+
+          <div class="overlay-bottom">
+            <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour lancer la prévisualisation.</div>
+            <div class="bar"><div id="progress"></div></div>
+          </div>
+        </div>
+        <div class="meta-line" id="meta">Base : - | Émotion : - | Durée : -</div>
+      </div>
     </div>
   </div>
 
   <script>
     const runBtn = document.getElementById("runBtn");
+    const stopBtn = document.getElementById("stopBtn");
     const copyBtn = document.getElementById("copyBtn");
     const renderBtn = document.getElementById("renderBtn");
     const audioModeEl = document.getElementById("audioMode");
     const audioBadgeEl = document.getElementById("audioBadge");
     const visualEl = document.getElementById("visual");
     const gestureEl = document.getElementById("gesture");
+    const framingPillEl = document.getElementById("framingPill");
     const metaEl = document.getElementById("meta");
     const captionEl = document.getElementById("caption");
     const progressEl = document.getElementById("progress");
@@ -108,7 +455,13 @@
     let playToken = 0;
     let currentAudio = null;
 
+    function setBadge(text, type = "") {
+      audioBadgeEl.textContent = text;
+      audioBadgeEl.className = "audio-badge" + (type ? " " + type : "");
+    }
+
     function stopPlayback() {
+      playToken++;
       if (currentAudio) {
         currentAudio.pause();
         currentAudio = null;
@@ -120,12 +473,15 @@
 
     function buildFallbackSvg(gestureTag, framing) {
       return `
-        <svg viewBox="0 0 320 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-          <rect width="320" height="200" rx="10" fill="#111827"/>
-          <circle cx="160" cy="70" r="24" fill="#374151"/>
-          <path d="M110 155 C110 115, 210 115, 210 155 Z" fill="#374151"/>
-          <text x="160" y="182" text-anchor="middle" fill="#60a5fa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">
-            ${gestureTag} (${framing})
+        <svg viewBox="0 0 360 640" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="360" height="640" fill="#111827"/>
+          <circle cx="180" cy="230" r="46" fill="#374151"/>
+          <path d="M90 420 C90 320, 270 320, 270 420 Z" fill="#374151"/>
+          <text x="180" y="480" text-anchor="middle" fill="#60a5fa" font-family="system-ui, sans-serif" font-size="18" font-weight="700">
+            ${gestureTag}
+          </text>
+          <text x="180" y="508" text-anchor="middle" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="14">
+            ${framing} (image manquante)
           </text>
         </svg>
       `;
@@ -219,25 +575,26 @@
 
     async function playTimeline(data) {
       stopPlayback();
-      const token = ++playToken;
+      const token = playToken;
       const shots = data.shots || [];
       const mode = audioModeEl.value;
 
       if (mode === "speech") {
-        audioBadgeEl.textContent = "Audio : voix navigateur (TTS)";
+        setBadge("Audio : voix navigateur (TTS)", "warn");
       } else if (data.audio_status === "ready") {
-        audioBadgeEl.textContent = "Audio : MP3 serveur (audio_url)";
+        setBadge("Audio : MP3 serveur (audio_url)", "ok");
       } else if (data.audio_status === "missing_openai_api_key") {
-        audioBadgeEl.textContent = "Audio : OPENAI_API_KEY manquante — minuteur";
+        setBadge("Audio : OPENAI_API_KEY manquante — minuteur", "warn");
       } else {
-        audioBadgeEl.textContent = "Audio : aucun MP3 — minuteur";
+        setBadge("Audio : aucun MP3 — minuteur", "warn");
       }
 
       for (const shot of shots) {
         if (token !== playToken) return;
         progressEl.style.width = "0%";
         gestureEl.textContent = shot.gesture_tag;
-        metaEl.textContent = `Base : ${data.base_pose} | Cadrage : ${shot.framing} | Émotion : ${shot.emotion} | ${shot.duration_sec}s`;
+        framingPillEl.textContent = shot.framing;
+        metaEl.textContent = `Base : ${data.base_pose} | Émotion : ${shot.emotion} | Durée : ${shot.duration_sec}s`;
         captionEl.textContent = shot.text;
         renderPoseVisual(data.base_pose, shot.gesture_tag, shot.framing);
 
@@ -255,6 +612,11 @@
         }
       }
     }
+
+    stopBtn.addEventListener("click", () => {
+      stopPlayback();
+      setBadge("Lecture arrêtée");
+    });
 
     copyBtn.addEventListener("click", async () => {
       try {
@@ -289,7 +651,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Erreur rendu MP4");
 
-        renderBox.style.display = "block";
+        renderBox.style.display = "grid";
         videoOut.src = data.video_url;
         downloadLink.href = data.video_url;
         downloadLink.download = data.video_url.split("/").pop() || "video.mp4";
@@ -305,7 +667,7 @@
       stopPlayback();
       runBtn.disabled = true;
       captionEl.textContent = "Génération de la timeline...";
-      audioBadgeEl.textContent = "Audio : génération...";
+      setBadge("Audio : génération...");
       try {
         const res = await fetch("/api/director", {
           method: "POST",
@@ -323,7 +685,7 @@
         await playTimeline(data);
       } catch (err) {
         captionEl.textContent = "Erreur : " + err.message;
-        audioBadgeEl.textContent = "Audio : erreur";
+        setBadge("Audio : erreur", "err");
       } finally {
         runBtn.disabled = false;
       }
