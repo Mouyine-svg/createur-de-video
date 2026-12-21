@@ -31,7 +31,8 @@ app.post("/api/director", async (req, res) => {
       script,
       basePose = "standing_front",
       language = "de",
-      withAudio = false
+      withAudio = false,
+      voice = "default"
     } = req.body || {};
 
     const timeline = await generateDirectorTimeline({
@@ -41,8 +42,12 @@ app.post("/api/director", async (req, res) => {
     });
 
     if (withAudio) {
-      // À brancher quand director/tts.js sera ajouté :
-      // await attachVoiceover(timeline, { outDir: path.join(__dirname, "public/audio") });
+      // À activer dès que director/tts.js est en place :
+      // const { attachVoiceover } = await import("./director/tts.js");
+      // await attachVoiceover(timeline, {
+      //   outDir: path.join(__dirname, "public/audio"),
+      //   voice
+      // });
       timeline.audio_status = "pending_tts_module";
     }
 
