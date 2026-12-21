@@ -21,17 +21,14 @@ app.use(express.static(publicDir));
 app.use("/audio", express.static(audioDir));
 app.use("/renders", express.static(rendersDir));
 
-// Redirection racine vers l'interface de prévisualisation
 app.get("/", (req, res) => {
   res.redirect("/preview.html");
 });
 
-// Vérification simple pour Render / monitoring
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "mb-automation" });
 });
 
-// Réalisateur JSON (script + position -> timeline + audio optionnel)
 app.post("/api/director", async (req, res) => {
   try {
     const {
@@ -49,10 +46,7 @@ app.post("/api/director", async (req, res) => {
     });
 
     if (withAudio) {
-      await attachVoiceover(timeline, {
-        outDir: audioDir,
-        voice
-      });
+      await attachVoiceover(timeline, { outDir: audioDir, voice });
     } else {
       timeline.audio_status = "disabled";
     }
@@ -66,7 +60,6 @@ app.post("/api/director", async (req, res) => {
   }
 });
 
-// Rendu vidéo MP4 à partir d'une timeline JSON
 app.post("/api/render", async (req, res) => {
   try {
     const { timeline } = req.body || {};
@@ -83,7 +76,6 @@ app.post("/api/render", async (req, res) => {
   }
 });
 
-// Fallback propre pour les routes inconnues
 app.use((req, res) => {
   res.status(404).json({ error: "Route introuvable" });
 });
