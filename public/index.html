@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MB Automation Studio — vidéo avec personnage animé</title>
+<meta name="description" content="Colle ton script : un personnage dessiné le joue avec des gestes qui changent à chaque phrase, puis exporte la vidéo verticale.">
+<meta name="theme-color" content="#070a14">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/studio.css">
+</head>
+<body>
+<header class="top">
+  <img src="/logo-mark.png" alt="" width="40" height="40">
+  <div><h1>MB Automation <span>Studio</span></h1><p>Un personnage dessiné joue ton script, geste après geste.</p></div>
+  <span id="aiBadge" class="badge">…</span>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Aperçu de la vidéo">
+    <div class="phone"><canvas id="cv" width="540" height="960" aria-label="Aperçu vidéo 9:16"></canvas></div>
+    <div class="row">
+      <button id="bPlay" class="btn main" type="button">▶ Aperçu</button>
+      <button id="bRec" class="btn" type="button">⏺ Créer la vidéo</button>
+      <button id="bPng" class="btn ghost" type="button" title="Enregistrer l'image affichée">Image PNG</button>
+    </div>
+    <p id="prog" class="hint" role="status" aria-live="polite"></p>
+    <div id="out" class="out hidden"></div>
+  </section>
+
+  <div class="col">
+    <section class="card">
+      <h2>1 · Ton script</h2>
+      <label for="script">Texte que le personnage va dire</label>
+      <textarea id="script" rows="6" maxlength="2500" placeholder="Colle ton script ici…">Stop! Weißt du, warum deine Videos bei 200 Aufrufen hängen? Hier sind drei Fehler. Erstens: dein Hook ist zu langsam. Zweitens: du sprichst zu leise und niemand versteht dein Angebot. Drittens: du hast keinen klaren Call to Action. Folge mir für mehr Tipps!</textarea>
+      <div class="grid2">
+        <div><label for="lang">Langue du script</label>
+          <select id="lang"><option value="de" selected>Deutsch</option><option value="fr">Français</option><option value="en">English</option></select></div>
+        <div><label for="voiceMode">Voix</label>
+          <select id="voiceMode">
+            <option value="speech" selected>Voix du navigateur (aperçu)</option>
+            <option value="server">Voix MP3 (serveur, dans la vidéo)</option>
+            <option value="none">Sans voix (vidéo muette)</option>
+          </select></div>
+      </div>
+      <label>Personnage</label>
+      <div class="seg" id="mode" role="group" aria-label="Personnage">
+        <button type="button" data-m="m" class="on">Homme</button><button type="button" data-m="f">Femme</button><button type="button" data-m="c">Couple</button>
+      </div>
+      <div class="grid2">
+        <div><label for="wps">Vitesse de lecture : <output id="wpsv">2,6</output> mots/s</label>
+          <input id="wps" type="range" min="1.6" max="3.8" step="0.1" value="2.6"></div>
+        <div id="voiceWrap" class="hidden"><label for="voice">Voix MP3</label>
+          <select id="voice"><option>alloy</option></select></div>
+      </div>
+      <button id="bGen" class="btn main wide" type="button">✨ Créer le storyboard</button>
+      <p id="msg" class="hint" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>2 · Storyboard <small>un geste par phrase — change-le si tu veux</small></h2>
+      <div id="board" class="board"><p class="hint">Aucun plan pour l'instant. Clique sur « Créer le storyboard ».</p></div>
+    </section>
+
+    <section class="card">
+      <h2>3 · Style</h2>
+      <div class="grid3">
+        <label class="chk"><input type="checkbox" id="light" checked> Projecteur</label>
+        <label class="chk"><input type="checkbox" id="cap" checked> Sous-titres</label>
+        <div><label for="qual" class="sr">Qualité</label>
+          <select id="qual"><option value="540">Qualité standard</option><option value="720" selected>HD 720</option><option value="1080">Full HD 1080</option></select></div>
+      </div>
+    </section>
+
+    <details class="card" id="ed">
+      <summary><h2>Mes propres gestes</h2></summary>
+      <p class="hint">Règle les articulations, donne un nom et des mots-clés : ton geste sera choisi automatiquement quand ces mots apparaissent dans le script.</p>
+      <div id="edSl" class="sliders"></div>
+      <div class="grid2">
+        <div><label for="edBase">Partir d'un geste</label><select id="edBase"></select></div>
+        <div><label for="edName">Nom du geste</label><input id="edName" type="text" maxlength="40" placeholder="Ex. : Je te présente"></div>
+      </div>
+      <label for="edKeys">Mots-clés (séparés par des virgules)</label>
+      <input id="edKeys" type="text" maxlength="200" placeholder="présente, voici, découvre">
+      <div class="row">
+        <button id="edSave" class="btn main" type="button">💾 Enregistrer</button>
+        <button id="edReset" class="btn ghost" type="button">Réinitialiser</button>
+        <button id="edExp" class="btn ghost" type="button">Exporter</button>
+        <button id="edImpB" class="btn ghost" type="button">Importer</button>
+        <input id="edImp" type="file" accept="application/json,.json" class="hidden">
+      </div>
+      <label>Mes gestes enregistrés <small>(touche pour supprimer)</small></label>
+      <div id="mine" class="chips"></div>
+    </details>
+  </div>
+</main>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script type="module" src="/studio.js"></script>
+</body>
+</html>
