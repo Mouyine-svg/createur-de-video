@@ -6,24 +6,25 @@
   <title>Director Preview</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 24px; }
-    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 16px; }
     textarea, select, button { font: inherit; border-radius: 8px; border: 1px solid #2b303b; padding: 10px; }
     textarea, select { background: #181b22; color: #fff; width: 100%; box-sizing: border-box; }
-    .row { display: grid; grid-template-columns: 1fr 110px 145px auto; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 90px 160px auto; gap: 10px; }
     button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
     button.secondary { background: #262c3a; font-size: 13px; padding: 6px 12px; }
     .stage { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 24px; text-align: center; }
-    .visual { height: 240px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: #0f1115; border: 1px dashed #2b303b; border-radius: 10px; overflow: hidden; }
+    .visual { height: 320px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: #0f1115; border: 1px dashed #2b303b; border-radius: 10px; overflow: hidden; }
     .visual img { max-height: 100%; max-width: 100%; object-fit: contain; }
-    .gesture { font-size: 24px; font-weight: 700; color: #60a5fa; margin-bottom: 8px; }
-    .meta { color: #9ca3af; font-size: 14px; margin-bottom: 14px; }
+    .gesture { font-size: 24px; font-weight: 700; color: #60a5fa; margin-bottom: 6px; }
+    .meta { color: #9ca3af; font-size: 14px; margin-bottom: 12px; }
+    .audio-badge { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #93c5fd; margin-bottom: 12px; }
     .caption { font-size: 20px; line-height: 1.4; }
     .bar { height: 6px; background: #262c3a; border-radius: 999px; overflow: hidden; margin-top: 18px; }
     .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.08s linear; }
     .json-box { background: #151821; border: 1px solid #262c3a; border-radius: 12px; padding: 16px; }
     .json-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .json-head span { font-size: 14px; color: #9ca3af; font-weight: 600; }
-    pre { margin: 0; max-height: 300px; overflow: auto; font-size: 13px; line-height: 1.45; color: #e5e7eb; background: #0f1115; padding: 12px; border-radius: 8px; border: 1px solid #262c3a; }
+    pre { margin: 0; max-height: 320px; overflow: auto; font-size: 13px; line-height: 1.45; color: #e5e7eb; background: #0f1115; padding: 12px; border-radius: 8px; border: 1px solid #262c3a; }
     @media (max-width: 680px) {
       .row { grid-template-columns: 1fr 1fr; }
       #runBtn { grid-column: 1 / -1; }
@@ -38,9 +39,9 @@
 
     <div class="row">
       <select id="basePose">
+        <option value="seated_desk" selected>seated_desk</option>
         <option value="standing_front">standing_front</option>
         <option value="standing_three_quarter">standing_three_quarter</option>
-        <option value="seated_desk" selected>seated_desk</option>
         <option value="closeup_talking">closeup_talking</option>
       </select>
       <select id="language">
@@ -49,7 +50,7 @@
         <option value="en">EN</option>
       </select>
       <select id="audioMode">
-        <option value="server" selected>Audio serveur / Timer</option>
+        <option value="server" selected>Audio serveur / MP3</option>
         <option value="speech">Voix navigateur (TTS)</option>
       </select>
       <button id="runBtn">Générer &amp; jouer</button>
@@ -61,6 +62,7 @@
       </div>
       <div class="gesture" id="gesture">En attente</div>
       <div class="meta" id="meta">Pose : - | Cadrage : - | Émotion : -</div>
+      <div class="audio-badge" id="audioBadge">Audio : en attente</div>
       <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour tester la timeline.</div>
       <div class="bar"><div id="progress"></div></div>
     </div>
@@ -78,6 +80,7 @@
     const runBtn = document.getElementById("runBtn");
     const copyBtn = document.getElementById("copyBtn");
     const audioModeEl = document.getElementById("audioMode");
+    const audioBadgeEl = document.getElementById("audioBadge");
     const visualEl = document.getElementById("visual");
     const gestureEl = document.getElementById("gesture");
     const metaEl = document.getElementById("meta");
@@ -191,7 +194,6 @@
         utter.onerror = finish;
         window.speechSynthesis.speak(utter);
 
-        // Sécurité si le navigateur bloque speechSynthesis
         timerPromise.then(() => {
           if (token !== playToken) finish();
         });
@@ -203,6 +205,16 @@
       const token = ++playToken;
       const shots = data.shots || [];
       const mode = audioModeEl.value;
+
+      if (mode === "speech") {
+        audioBadgeEl.textContent = "Audio : voix navigateur (TTS)";
+      } else if (data.audio_status === "ready") {
+        audioBadgeEl.textContent = "Audio : MP3 serveur (audio_url)";
+      } else if (data.audio_status === "missing_openai_api_key") {
+        audioBadgeEl.textContent = "Audio : OPENAI_API_KEY manquante — minuteur";
+      } else {
+        audioBadgeEl.textContent = "Audio : aucun MP3 — minuteur";
+      }
 
       for (const shot of shots) {
         if (token !== playToken) return;
@@ -237,6 +249,7 @@
       stopPlayback();
       runBtn.disabled = true;
       captionEl.textContent = "Génération de la timeline...";
+      audioBadgeEl.textContent = "Audio : génération...";
       try {
         const res = await fetch("/api/director", {
           method: "POST",
@@ -254,6 +267,7 @@
         await playTimeline(data);
       } catch (err) {
         captionEl.textContent = "Erreur : " + err.message;
+        audioBadgeEl.textContent = "Audio : erreur";
       } finally {
         runBtn.disabled = false;
       }
