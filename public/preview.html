@@ -31,7 +31,7 @@
     }
 
     .app {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       display: grid;
       gap: 20px;
@@ -45,12 +45,7 @@
       flex-wrap: wrap;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-dot {
       width: 12px;
       height: 12px;
@@ -59,18 +54,8 @@
       box-shadow: 0 0 14px rgba(59, 130, 246, 0.8);
     }
 
-    h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .sub {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 
     .audio-badge {
       display: inline-flex;
@@ -84,24 +69,9 @@
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.25);
     }
-
-    .audio-badge.ok {
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .audio-badge.warn {
-      background: rgba(245, 158, 11, 0.14);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .audio-badge.err {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
+    .audio-badge.ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .audio-badge.warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .audio-badge.err { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 
     .grid {
       display: grid;
@@ -130,11 +100,7 @@
       letter-spacing: 0.04em;
     }
 
-    textarea, select, button {
-      font: inherit;
-      border-radius: 10px;
-    }
-
+    textarea, select, button { font: inherit; border-radius: 10px; }
     textarea, select {
       width: 100%;
       background: var(--surface-2);
@@ -142,29 +108,12 @@
       border: 1px solid var(--border);
       padding: 11px 12px;
       outline: none;
-      transition: border-color 0.15s ease;
     }
+    textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { resize: vertical; line-height: 1.5; }
 
-    textarea:focus, select:focus {
-      border-color: var(--accent);
-    }
-
-    textarea {
-      resize: vertical;
-      line-height: 1.5;
-    }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
     button {
       border: none;
@@ -173,16 +122,10 @@
       padding: 11px 16px;
       transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
     }
-
     button:active { transform: translateY(1px); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      flex: 1;
-      min-width: 170px;
-    }
+    .btn-primary { background: var(--accent); color: #fff; flex: 1; min-width: 170px; }
     .btn-primary:hover { background: var(--accent-hover); }
 
     .btn-secondary {
@@ -194,12 +137,27 @@
     }
     .btn-secondary:hover { background: #202736; }
 
-    /* Colonne droite : Aperçu 9:16 façon Shorts/Reels */
-    .phone-wrap {
+    .shots-strip {
       display: grid;
-      gap: 12px;
-      justify-items: center;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
     }
+    .shot-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: left;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .shot-chip.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.18);
+    }
+
+    .phone-wrap { display: grid; gap: 12px; justify-items: center; }
 
     .phone {
       width: 100%;
@@ -216,18 +174,19 @@
       justify-content: center;
     }
 
-    .visual {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .visual { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .visual img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
 
-    .visual img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .visual img.anim-shot {
+      animation: kenBurns var(--dur, 3s) ease-in-out forwards;
+    }
+    .visual img.framing-close_up { transform-origin: 50% 34%; --scale-end: 1.14; }
+    .visual img.framing-medium_close_up { transform-origin: 50% 44%; --scale-end: 1.09; }
+    .visual img.framing-medium_shot { transform-origin: 50% 54%; --scale-end: 1.04; }
+
+    @keyframes kenBurns {
+      from { transform: scale(1) translate3d(0, 0, 0); }
+      to { transform: scale(var(--scale-end, 1.08)) translate3d(0, -1.5%, 0); }
     }
 
     .overlay-top {
@@ -237,13 +196,13 @@
       right: 14px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
       gap: 8px;
       pointer-events: none;
+      z-index: 2;
     }
 
     .pill {
-      background: rgba(9, 11, 16, 0.72);
+      background: rgba(9, 11, 16, 0.74);
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(6px);
       color: #fff;
@@ -262,6 +221,7 @@
       background: linear-gradient(to top, rgba(9, 11, 16, 0.94) 10%, rgba(9, 11, 16, 0.55) 65%, transparent 100%);
       display: grid;
       gap: 10px;
+      z-index: 2;
     }
 
     .caption {
@@ -276,39 +236,29 @@
       justify-content: center;
     }
 
-    .bar {
-      height: 5px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      overflow: hidden;
-    }
+    .bar { height: 5px; background: rgba(255, 255, 255, 0.2); border-radius: 999px; overflow: hidden; }
+    .bar > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.08s linear; }
 
-    .bar > div {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.08s linear;
-    }
-
-    .meta-line {
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .json-head {
-      display: flex;
-      justify-content: space-between;
+    .end-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 11, 16, 0.84);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      z-index: 3;
     }
+    .end-overlay.show { display: flex; }
 
-    .json-head span {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-    }
+    .meta-line { font-size: 12px; color: var(--muted); text-align: center; }
+
+    .json-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .json-head span { font-size: 13px; font-weight: 600; color: var(--muted); }
 
     pre {
       margin: 0;
@@ -323,12 +273,7 @@
       border: 1px solid var(--border);
     }
 
-    video {
-      width: 100%;
-      max-height: 420px;
-      border-radius: 12px;
-      background: #000;
-    }
+    video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; }
 
     @media (max-width: 880px) {
       .grid { grid-template-columns: 1fr; }
@@ -351,7 +296,6 @@
     </div>
 
     <div class="grid">
-      <!-- Colonne gauche : Script, réglages, JSON et export -->
       <div style="display:grid; gap:20px;">
         <div class="card">
           <div>
@@ -388,7 +332,17 @@
 
           <div class="actions">
             <button class="btn-primary" id="runBtn" type="button">Générer &amp; jouer</button>
+            <button class="btn-secondary" id="replayBtn" type="button">Rejouer</button>
             <button class="btn-secondary" id="stopBtn" type="button">Stop</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="json-head">
+            <span>Storyboard (clique pour rejouer un plan)</span>
+          </div>
+          <div class="shots-strip" id="shotsStrip">
+            <span style="color:var(--muted);font-size:13px;">Aucun plan généré.</span>
           </div>
         </div>
 
@@ -408,11 +362,11 @@
             <span>Vidéo MP4 générée</span>
             <a id="downloadLink" download style="color:#60a5fa;font-size:13px;font-weight:600;text-decoration:none;">Télécharger MP4</a>
           </div>
+          <div class="meta-line" id="renderWarning" style="text-align:left;display:none;color:#fcd34d;"></div>
           <video id="videoOut" controls></video>
         </div>
       </div>
 
-      <!-- Colonne droite : Aperçu 9:16 -->
       <div class="phone-wrap">
         <div class="phone">
           <div class="visual" id="visual">
@@ -428,268 +382,7 @@
             <div class="caption" id="caption">Clique sur « Générer &amp; jouer » pour lancer la prévisualisation.</div>
             <div class="bar"><div id="progress"></div></div>
           </div>
-        </div>
-        <div class="meta-line" id="meta">Base : - | Émotion : - | Durée : -</div>
-      </div>
-    </div>
-  </div>
 
-  <script>
-    const runBtn = document.getElementById("runBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const copyBtn = document.getElementById("copyBtn");
-    const renderBtn = document.getElementById("renderBtn");
-    const audioModeEl = document.getElementById("audioMode");
-    const audioBadgeEl = document.getElementById("audioBadge");
-    const visualEl = document.getElementById("visual");
-    const gestureEl = document.getElementById("gesture");
-    const framingPillEl = document.getElementById("framingPill");
-    const metaEl = document.getElementById("meta");
-    const captionEl = document.getElementById("caption");
-    const progressEl = document.getElementById("progress");
-    const jsonOut = document.getElementById("jsonOut");
-    const renderBox = document.getElementById("renderBox");
-    const videoOut = document.getElementById("videoOut");
-    const downloadLink = document.getElementById("downloadLink");
-
-    let playToken = 0;
-    let currentAudio = null;
-
-    function setBadge(text, type = "") {
-      audioBadgeEl.textContent = text;
-      audioBadgeEl.className = "audio-badge" + (type ? " " + type : "");
-    }
-
-    function stopPlayback() {
-      playToken++;
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-      }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
-    function buildFallbackSvg(gestureTag, framing) {
-      return `
-        <svg viewBox="0 0 360 640" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-          <rect width="360" height="640" fill="#111827"/>
-          <circle cx="180" cy="230" r="46" fill="#374151"/>
-          <path d="M90 420 C90 320, 270 320, 270 420 Z" fill="#374151"/>
-          <text x="180" y="480" text-anchor="middle" fill="#60a5fa" font-family="system-ui, sans-serif" font-size="18" font-weight="700">
-            ${gestureTag}
-          </text>
-          <text x="180" y="508" text-anchor="middle" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="14">
-            ${framing} (image manquante)
-          </text>
-        </svg>
-      `;
-    }
-
-    function renderPoseVisual(basePose, gestureTag, framing) {
-      const img = new Image();
-      img.alt = gestureTag;
-      img.onload = () => {
-        visualEl.innerHTML = "";
-        visualEl.appendChild(img);
-      };
-      img.onerror = () => {
-        visualEl.innerHTML = buildFallbackSvg(gestureTag, framing);
-      };
-      img.src = `/poses/${encodeURIComponent(basePose)}/${encodeURIComponent(gestureTag)}.png`;
-    }
-
-    function animateProgress(durationMs, token) {
-      return new Promise((resolve) => {
-        const start = performance.now();
-        function tick(now) {
-          if (token !== playToken) return resolve();
-          const pct = Math.min(100, ((now - start) / Math.max(durationMs, 200)) * 100);
-          progressEl.style.width = pct + "%";
-          if (pct < 100) requestAnimationFrame(tick);
-          else resolve();
-        }
-        requestAnimationFrame(tick);
-      });
-    }
-
-    function playShotWithAudioUrl(audioUrl, fallbackSec, token) {
-      return new Promise((resolve) => {
-        const audio = new Audio(audioUrl);
-        currentAudio = audio;
-        let startedAnim = false;
-
-        const startAnim = (sec) => {
-          if (startedAnim) return;
-          startedAnim = true;
-          animateProgress((sec || fallbackSec || 3) * 1000, token);
-        };
-
-        audio.addEventListener("loadedmetadata", () => startAnim(audio.duration));
-        audio.addEventListener("ended", () => {
-          progressEl.style.width = "100%";
-          resolve();
-        });
-        audio.addEventListener("error", async () => {
-          await animateProgress((fallbackSec || 3) * 1000, token);
-          resolve();
-        });
-
-        audio.play().catch(async () => {
-          await animateProgress((fallbackSec || 3) * 1000, token);
-          resolve();
-        });
-      });
-    }
-
-    function playShotWithBrowserSpeech(text, lang, fallbackSec, token) {
-      if (!("speechSynthesis" in window) || !text) {
-        return animateProgress((fallbackSec || 3) * 1000, token);
-      }
-
-      return new Promise((resolve) => {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        const localeMap = { de: "de-DE", fr: "fr-FR", en: "en-US" };
-        utter.lang = localeMap[lang] || "de-DE";
-
-        const timerPromise = animateProgress((fallbackSec || 3) * 1000, token);
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          progressEl.style.width = "100%";
-          resolve();
-        };
-
-        utter.onend = finish;
-        utter.onerror = finish;
-        window.speechSynthesis.speak(utter);
-
-        timerPromise.then(() => {
-          if (token !== playToken) finish();
-        });
-      });
-    }
-
-    async function playTimeline(data) {
-      stopPlayback();
-      const token = playToken;
-      const shots = data.shots || [];
-      const mode = audioModeEl.value;
-
-      if (mode === "speech") {
-        setBadge("Audio : voix navigateur (TTS)", "warn");
-      } else if (data.audio_status === "ready") {
-        setBadge("Audio : MP3 serveur (audio_url)", "ok");
-      } else if (data.audio_status === "missing_openai_api_key") {
-        setBadge("Audio : OPENAI_API_KEY manquante — minuteur", "warn");
-      } else {
-        setBadge("Audio : aucun MP3 — minuteur", "warn");
-      }
-
-      for (const shot of shots) {
-        if (token !== playToken) return;
-        progressEl.style.width = "0%";
-        gestureEl.textContent = shot.gesture_tag;
-        framingPillEl.textContent = shot.framing;
-        metaEl.textContent = `Base : ${data.base_pose} | Émotion : ${shot.emotion} | Durée : ${shot.duration_sec}s`;
-        captionEl.textContent = shot.text;
-        renderPoseVisual(data.base_pose, shot.gesture_tag, shot.framing);
-
-        if (mode === "server" && shot.audio_url) {
-          await playShotWithAudioUrl(shot.audio_url, shot.duration_sec, token);
-        } else if (mode === "speech") {
-          await playShotWithBrowserSpeech(
-            shot.text,
-            data.language || document.getElementById("language").value,
-            shot.duration_sec,
-            token
-          );
-        } else {
-          await animateProgress((shot.duration_sec || 3) * 1000, token);
-        }
-      }
-    }
-
-    stopBtn.addEventListener("click", () => {
-      stopPlayback();
-      setBadge("Lecture arrêtée");
-    });
-
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(jsonOut.textContent);
-        copyBtn.textContent = "Copié !";
-        setTimeout(() => (copyBtn.textContent = "Copier le JSON"), 1500);
-      } catch {
-        copyBtn.textContent = "Erreur";
-        setTimeout(() => (copyBtn.textContent = "Copier le JSON"), 1500);
-      }
-    });
-
-    renderBtn.addEventListener("click", async () => {
-      let timeline;
-      try {
-        timeline = JSON.parse(jsonOut.textContent);
-      } catch {
-        alert("Aucune timeline JSON valide à exporter.");
-        return;
-      }
-
-      renderBtn.disabled = true;
-      const prevLabel = renderBtn.textContent;
-      renderBtn.textContent = "Rendu MP4...";
-
-      try {
-        const res = await fetch("/api/render", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ timeline })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erreur rendu MP4");
-
-        renderBox.style.display = "grid";
-        videoOut.src = data.video_url;
-        downloadLink.href = data.video_url;
-        downloadLink.download = data.video_url.split("/").pop() || "video.mp4";
-      } catch (err) {
-        alert("Erreur export MP4 : " + err.message);
-      } finally {
-        renderBtn.disabled = false;
-        renderBtn.textContent = prevLabel;
-      }
-    });
-
-    runBtn.addEventListener("click", async () => {
-      stopPlayback();
-      runBtn.disabled = true;
-      captionEl.textContent = "Génération de la timeline...";
-      setBadge("Audio : génération...");
-      try {
-        const res = await fetch("/api/director", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            script: document.getElementById("script").value,
-            basePose: document.getElementById("basePose").value,
-            language: document.getElementById("language").value,
-            withAudio: audioModeEl.value === "server"
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erreur API");
-        jsonOut.textContent = JSON.stringify(data, null, 2);
-        await playTimeline(data);
-      } catch (err) {
-        captionEl.textContent = "Erreur : " + err.message;
-        setBadge("Audio : erreur", "err");
-      } finally {
-        runBtn.disabled = false;
-      }
-    });
-  </script>
-</body>
-</html>
+          <div class="end-overlay" id="endOverlay">
+            <div style="font-size:18px;font-weight:700;">Prévisualisation terminée</div>
+            <div style="font-size:13
